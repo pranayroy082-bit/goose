@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goose Merger</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', cursive, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 500px;
+            padding: 10px;
+        }
+
+        .screen {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .screen.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        h1 {
+            text-align: center;
+            color: #764ba2;
+            font-size: 2.5em;
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #ffd89b 0%, #ff6b6b 100%);
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+
+        .toggle-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .toggle.active {
+            background: #4caf50;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.3s;
+        }
+
+        .toggle.active .toggle-slider {
+            left: 33px;
+        }
+
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 20px 0;
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 15px;
+        }
+
+        .grid-cell {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #fff 0%, #e0e0e0 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .grid-cell:hover {
+            transform: scale(1.05);
+        }
+
+        .grid-cell.selected {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+
+        .grid-cell.occupied {
+            background: linear-gradient(135deg, #ffd89b 0%, #ff9a76 100%);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #764ba2;
+        }
+
+        .chaos-meter {
+            margin: 20px 0;
+        }
+
+        .chaos-label {
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #ff6b6b;
+        }
+
+        .chaos-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chaos-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b 0%, #ff0000 100%);
+            transition: width 0.3s ease;
+            border-radius: 15px;
+        }
+
+        .game-over-score {
+            text-align: center;
+            font-size: 2em;
+            color: #764ba2;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .timer {
+            text-align: center;
+            font-size: 1.5em;
+            color: #ff6b6b;
+            font-weight: bold;
+            margin: 10px 0;
+        }
+
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 2em;
+            }
+            
+            .btn {
+                font-size: 1em;
+                padding: 12px;
+            }
+            
+            .grid-cell {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Start Screen -->
+        <div id="startScreen" class="screen active">
+            <h1>🦆 GOOSE MERGER 🦆</h1>
+            <button class="btn" onclick="showModeSelect()">START</button>
+            <button class="btn btn-secondary" onclick="showSettings()">SETTINGS</button>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settingsScreen" class="screen">
+            <h1>⚙️ SETTINGS</h1>
+            <div class="toggle-container">
+                <span>Background Music</span>
+                <div class="toggle active" id="musicToggle" onclick="toggleMusic()">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+            <div class="toggle-container">
+                <span>Sound Effects</span>
+                <div class="toggle active" id="sfxToggle" onclick="toggleSFX()">
+                    <div class="toggle-slider"></div>
+                </div>
+            </div>
+            <button class="btn" onclick="showStart()">BACK</button>
+            <button class="btn btn-secondary" onclick="quitGame()">QUIT</button>
+        </div>
+
+        <!-- Mode Select Screen -->
+        <div id="modeScreen" class="screen">
+            <h1>SELECT MODE</h1>
+            <button class="btn" onclick="showTimedOptions()">TIMED</button>
+            <button class="btn btn-secondary" onclick="startGame('timeless')">TIMELESS</button>
+            <button class="btn btn-secondary" onclick="showStart()">BACK</button>
+        </div>
+
+        <!-- Timed Options Screen -->
+        <div id="timedScreen" class="screen">
+            <h1>SELECT TIME</h1>
+            <button class="btn" onclick="startGame('timed', 120)">2 MINUTES</button>
+            <button class="btn" onclick="startGame('timed', 180)">3 MINUTES</button>
+            <button class="btn" onclick="startGame('timed', 300)">5 MINUTES</button>
+            <button class="btn btn-secondary" onclick="showModeSelect()">BACK</button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="gameScreen" class="screen">
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-label">Score</div>
+                    <div class="stat-value" id="score">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">🍞 Bread</div>
+                    <div class="stat-value" id="bread">0</div>
+                </div>
+            </div>
+            <div class="timer" id="timer"></div>
+            <div class="chaos-meter">
+                <div class="chaos-label">CHAOS METER</div>
+                <div class="chaos-bar">
+                    <div class="chaos-fill" id="chaosFill" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="game-grid" id="gameGrid"></div>
+            <button class="btn" onclick="addGoose()">ADD GOOSE (5 🍞)</button>
+            <button class="btn btn-secondary" onclick="showStart()">QUIT TO MENU</button>
+        </div>
+
+        <!-- Game Over Screen -->
+        <div id="gameOverScreen" class="screen">
+            <h1>GAME OVER!</h1>
+            <div class="game-over-score">
+                Your Score: <span id="finalScore">0</span>
+            </div>
+            <button class="btn" onclick="restartGame()">RESTART</button>
+            <button class="btn btn-secondary" onclick="showStart()">RETURN TO MAIN MENU</button>
+        </div>
+    </div>
+
+    <script>
+        // Audio Context for sound generation
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        let bgMusicInterval = null;
+
+        // Background music (cheerful melody)
+        function playBackgroundMusic() {
+            if (!gameState.musicEnabled || bgMusicInterval) return;
+            
+            const notes = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00]; // C5, D5, E5, F5, G5, A5
+            let noteIndex = 0;
+            
+            const playNote = () => {
+                if (!gameState.musicEnabled) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.value = notes[noteIndex % notes.length];
+                oscillator.type = 'sine';
+                
+                gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+                
+                noteIndex++;
+            };
+            
+            playNote();
+            bgMusicInterval = setInterval(playNote, 500);
+        }
+
+        function stopBackgroundMusic() {
+            if (bgMusicInterval) {
+                clearInterval(bgMusicInterval);
+                bgMusicInterval = null;
+            }
+        }
+
+        // Button click sound
+        function playButtonSound() {
+            if (!gameState.sfxEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = 800;
+            oscillator.type = 'square';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.1);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.1);
+        }
+
+        // Merge sound
+        function playMergeSound() {
+            if (!gameState.sfxEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.2);
+            oscillator.type = 'triangle';
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + 0.2);
+        }
+
+        let gameState = {
+            grid: Array(16).fill(null),
+            score: 0,
+            bread: 0,
+            chaos: 0,
+            selectedCell: null,
+            musicEnabled: true,
+            sfxEnabled: true,
+            mode: null,
+            timeLeft: 0,
+            timerInterval: null
+        };
+
+        const gooseEmojis = ['🥚', '🐣', '🐥', '🦆', '🦢', '🦚', '🦉', '🦅', '🦖', '👑'];
+
+        function showStart() {
+            playButtonSound();
+            stopBackgroundMusic();
+            hideAllScreens();
+            document.getElementById('startScreen').classList.add('active');
+        }
+
+        function showSettings() {
+            playButtonSound();
+            hideAllScreens();
+            document.getElementById('settingsScreen').classList.add('active');
+        }
+
+        function showModeSelect() {
+            playButtonSound();
+            hideAllScreens();
+            document.getElementById('modeScreen').classList.add('active');
+        }
+
+        function showTimedOptions() {
+            playButtonSound();
+            hideAllScreens();
+            document.getElementById('timedScreen').classList.add('active');
+        }
+
+        function hideAllScreens() {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        }
+
+        function toggleMusic() {
+            gameState.musicEnabled = !gameState.musicEnabled;
+            document.getElementById('musicToggle').classList.toggle('active');
+            
+            if (gameState.musicEnabled) {
+                playButtonSound();
+                // Restart background music if in game
+                if (document.getElementById('gameScreen').classList.contains('active')) {
+                    playBackgroundMusic();
+                }
+            } else {
+                stopBackgroundMusic();
+            }
+        }
+
+        function toggleSFX() {
+            gameState.sfxEnabled = !gameState.sfxEnabled;
+            document.getElementById('sfxToggle').classList.toggle('active');
+            
+            if (gameState.sfxEnabled) {
+                playButtonSound();
+            }
+        }
+
+        function quitGame() {
+            playButtonSound();
+            if (confirm('Are you sure you want to quit?')) {
+                window.close();
+            }
+        }
+
+        function startGame(mode, time = 0) {
+            playButtonSound();
+            gameState = {
+                grid: Array(16).fill(null),
+                score: 0,
+                bread: 0,
+                chaos: 0,
+                selectedCell: null,
+                musicEnabled: gameState.musicEnabled,
+                sfxEnabled: gameState.sfxEnabled,
+                mode: mode,
+                timeLeft: time,
+                timerInterval: null
+            };
+
+            hideAllScreens();
+            document.getElementById('gameScreen').classList.add('active');
+            
+            initializeGrid();
+            addRandomGoose();
+            addRandomGoose();
+            addRandomGoose();
+            addRandomGoose();
+            addRandomGoose();
+            updateUI();
+
+            playBackgroundMusic();
+
+            if (mode === 'timed') {
+                startTimer();
+            } else {
+                document.getElementById('timer').style.display = 'none';
+            }
+        }
+
+        function initializeGrid() {
+            const grid = document.getElementById('gameGrid');
+            grid.innerHTML = '';
+            for (let i = 0; i < 16; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                cell.onclick = () => selectCell(i);
+                grid.appendChild(cell);
+            }
+        }
+
+        function addRandomGoose() {
+            const emptyCells = gameState.grid.map((v, i) => v === null ? i : -1).filter(i => i !== -1);
+            if (emptyCells.length > 0) {
+                const randomIndex = emptyCells[Math.floor(Math.random() * emptyCells.length)];
+                gameState.grid[randomIndex] = Math.random() < 0.9 ? 0 : 1;
+                updateUI();
+            }
+        }
+
+        function selectCell(index) {
+            if (gameState.grid[index] === null) return;
+
+            playButtonSound();
+
+            if (gameState.selectedCell === null) {
+                gameState.selectedCell = index;
+                updateUI();
+            } else if (gameState.selectedCell === index) {
+                gameState.selectedCell = null;
+                updateUI();
+            } else {
+                const level1 = gameState.grid[gameState.selectedCell];
+                const level2 = gameState.grid[index];
+
+                if (level1 === level2 && level1 < 9) {
+                    mergeGeese(gameState.selectedCell, index);
+                }
+                gameState.selectedCell = null;
+                updateUI();
+            }
+        }
+
+        function mergeGeese(cell1, cell2) {
+            const level = gameState.grid[cell1];
+            gameState.grid[cell1] = null;
+            gameState.grid[cell2] = level + 1;
+
+            playMergeSound();
+
+            const points = (level + 1) * 10;
+            gameState.score += points;
+            gameState.bread += (level + 1) * 10;
+
+            const chaosIncrease = (level + 1) * 5;
+            gameState.chaos = Math.min(100, gameState.chaos + chaosIncrease);
+
+            if (gameState.chaos >= 100) {
+                gameState.chaos = 0;
+                addRandomGoose();
+            }
+
+            // Add a new goose after each merge to keep the game going
+            setTimeout(() => {
+                addRandomGoose();
+            }, 300);
+
+            updateUI();
+        }
+
+        function addGoose() {
+            playButtonSound();
+            if (gameState.bread >= 5) {
+                gameState.bread -= 5;
+                addRandomGoose();
+                updateUI();
+            } else {
+                alert('Not enough bread! You need 5 🍞');
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('bread').textContent = gameState.bread;
+            document.getElementById('chaosFill').style.width = gameState.chaos + '%';
+
+            const cells = document.querySelectorAll('.grid-cell');
+            cells.forEach((cell, i) => {
+                if (gameState.grid[i] !== null) {
+                    cell.textContent = gooseEmojis[gameState.grid[i]];
+                    cell.classList.add('occupied');
+                } else {
+                    cell.textContent = '';
+                    cell.classList.remove('occupied');
+                }
+
+                if (i === gameState.selectedCell) {
+                    cell.classList.add('selected');
+                } else {
+                    cell.classList.remove('selected');
+                }
+            });
+        }
+
+        function startTimer() {
+            document.getElementById('timer').style.display = 'block';
+            updateTimerDisplay();
+            
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateTimerDisplay();
+                
+                if (gameState.timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(gameState.timeLeft / 60);
+            const seconds = gameState.timeLeft % 60;
+            document.getElementById('timer').textContent = 
+                `⏱️ ${minutes}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function endGame() {
+            if (gameState.timerInterval) {
+                clearInterval(gameState.timerInterval);
+            }
+            stopBackgroundMusic();
+            document.getElementById('finalScore').textContent = gameState.score;
+            hideAllScreens();
+            document.getElementById('gameOverScreen').classList.add('active');
+        }
+
+        function restartGame() {
+            playButtonSound();
+            const mode = gameState.mode;
+            let time = 0;
+            if (mode === 'timed') {
+                // Determine original time based on what it would have been
+                time = 120; // Default to 2 minutes, user can adjust
+            }
+            startGame(mode, time);
+        }
+    </script>
+</body>
+</html>
